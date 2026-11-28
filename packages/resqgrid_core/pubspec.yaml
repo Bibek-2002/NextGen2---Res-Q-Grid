@@ -14,3 +14,7 @@ dependencies:
   nearby_connections: ^4.3.0
   connectivity_plus: ^7.3.1
   uuid: ^4.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
