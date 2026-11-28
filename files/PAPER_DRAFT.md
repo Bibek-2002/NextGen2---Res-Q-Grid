@@ -26,7 +26,7 @@ During floods and cyclones, cellular networks fail and emergency control rooms a
 - **Safety-First Reconciliation:** Conflicts link to the existing incident, append to `timeline`, multiply confidence by `0.7`, and preserve `estimatedVictims`.
 
 ## 5. Experimental Evaluation
-*(See `docs/EVALUATION.md` for full table: 1,000 reports, 40 ground-truth events; CADERF 88.9% purity, 1.7% contamination, 76.5% duplicate reduction, 64 ms.)*
+*(See `files/EVALUATION.md` for full table: 1,000 reports, 40 ground-truth events; CADERF 88.9% purity, 1.7% contamination, 76.5% duplicate reduction, 64 ms.)*
 
 ## 6. Conclusion & Future Work
 ResQGrid demonstrates that deterministic, edge-executable evidence reconciliation paired with P2P/ESP32 offline relay can bridge last-mile disaster communication gaps. Future work includes physical multi-hop field trials and LoRa gateway integration.

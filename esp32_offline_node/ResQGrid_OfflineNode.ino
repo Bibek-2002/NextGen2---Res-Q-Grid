@@ -3,7 +3,7 @@
  * SSID: ResQGrid-SOS  |  Pass: resqgrid123  |  Portal: http://192.168.4.1/
  *
  * NOTE: Not yet compiled/flashed on physical ESP32 hardware in this repo;
- *       see docs/MANUAL_DEVICE_TESTS.md for flashing and field-test steps.
+ *       see files/MANUAL_DEVICE_TESTS.md for flashing and field-test steps.
  */
 
 #include <WiFi.h>

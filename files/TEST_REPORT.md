@@ -21,6 +21,6 @@ This report strictly separates **verified by automated test**, **verified by sta
 
 | Item | Status | Reason / How to Verify |
 |---|---|---|
-| Two-phone Nearby Connections relay | **UNTESTED on physical phones** | Requires two Android devices with Bluetooth & Location; see `docs/MANUAL_DEVICE_TESTS.md` |
-| ESP32 Offline Node firmware | **UNTESTED on physical ESP32** | Requires ESP32 DevKit + Arduino IDE or PlatformIO; see `docs/MANUAL_DEVICE_TESTS.md` |
+| Two-phone Nearby Connections relay | **UNTESTED on physical phones** | Requires two Android devices with Bluetooth & Location; see `files/MANUAL_DEVICE_TESTS.md` |
+| ESP32 Offline Node firmware | **UNTESTED on physical ESP32** | Requires ESP32 DevKit + Arduino IDE or PlatformIO; see `files/MANUAL_DEVICE_TESTS.md` |
 | Live Dashboard WebSocket E2E in browser | **UNTESTED against live Worker** | Verified in code; test after deploying Worker |

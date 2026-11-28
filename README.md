@@ -34,7 +34,7 @@ flowchart LR
 | `esp32_offline_node/` | ESP32 SoftAP + LittleFS captive-portal SOS node (Arduino `.ino` + PlatformIO) |
 | `Backend_legacy/` | Original Node/Express/Mongoose reference + `simulation/runSimulation.js` |
 | `scripts/` | `e2e-caderf.mjs` E2E verification script |
-| `docs/` | API reference, test report, evaluation, demo script, paper draft, slides outline |
+| `files/` | API reference, test report, evaluation, demo script, paper draft, slides outline, phase-wise PDFs |
 
 ---
 
