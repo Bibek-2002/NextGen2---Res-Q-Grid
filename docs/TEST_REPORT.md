@@ -7,7 +7,8 @@ This report strictly separates **verified by automated test**, **verified by sta
 | Suite | Command | Result | Scope |
 |---|---|---|---|
 | Backend CADERF & API (Vitest) | `cd cloudflare/worker && npm test` | **PASS (14/14)** | 7 CADERF unit tests + 7 Hono API integration tests against `node:sqlite` D1Mock |
-| E2E CADERF & RBAC Script | `node scripts/e2e-caderf.mjs` | **PASS** | All 7 role logins, Citizen 403 RBAC, 3-report CADERF conflict scenario, idempotency, PATCH status, analytics (in-process Worker + D1Mock) |
+| E2E CADERF & RBAC (In-Process) | `node scripts/e2e-caderf.mjs` | **PASS** | All 7 role logins, Citizen 403 RBAC, 3-report CADERF conflict scenario, idempotency, PATCH status, analytics (in-process Worker + D1Mock) |
+| E2E CADERF & RBAC (**Live Worker + D1**) | `node scripts/e2e-caderf.mjs --url https://resqgrid-api.bibekgorai2002.workers.dev` | **PASS** | Verified live against deployed Worker + Cloudflare D1 (`resqgrid-db`) after applying migrations `0001` & `0002` |
 | CADERF Simulation | `node Backend_legacy/simulation/runSimulation.js` | **PASS** | 1000 synthetic reports, 40 ground-truth events across 4 methods |
 | Shared Core (`resqgrid_core`) | `cd packages/resqgrid_core && flutter test --no-pub` | **PASS (5/5)** | `LocalQueueService` CRUD/dedup, `CommService` direct/relay/queue/flush with mocks, `priority_theme` |
 | Citizen App Analyzer | `cd resqgrid_citizen_app && flutter analyze --no-pub` | **PASS (0 issues)** | Full static analysis |
@@ -20,7 +21,6 @@ This report strictly separates **verified by automated test**, **verified by sta
 
 | Item | Status | Reason / How to Verify |
 |---|---|---|
-| Live `wrangler deploy` | **BLOCKED (needs user auth)** | `wrangler whoami` unauthenticated in workspace; run `npx wrangler login && npx wrangler deploy` |
 | Two-phone Nearby Connections relay | **UNTESTED on physical phones** | Requires two Android devices with Bluetooth & Location; see `docs/MANUAL_DEVICE_TESTS.md` |
 | ESP32 Offline Node firmware | **UNTESTED on physical ESP32** | Requires ESP32 DevKit + Arduino IDE or PlatformIO; see `docs/MANUAL_DEVICE_TESTS.md` |
 | Live Dashboard WebSocket E2E in browser | **UNTESTED against live Worker** | Verified in code; test after deploying Worker |
