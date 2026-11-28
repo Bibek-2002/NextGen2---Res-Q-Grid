@@ -7,7 +7,7 @@
     {
       "binding": "DB",
       "database_name": "resqgrid-db",
-      "database_id": "a4092180-da3a-4d48-8000-000000000000",
+      "database_id": "a4092f80-da3a-4d48-89f0-755789eb3739",
       "migrations_dir": "../../migrations"
     }
   ],
