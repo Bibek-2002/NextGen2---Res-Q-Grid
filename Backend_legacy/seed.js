@@ -47,6 +47,10 @@ async function seed() {
         name: 'Balarampur Relief Camp', phone: '9000000006', password: hashedPassword,
         role: 'Camp', location: { lat: 22.9855, lng: 87.8535 }
     });
+    await User.create({
+        name: 'District Admin', phone: '9000000007', password: hashedPassword,
+        role: 'Admin', location: { lat: 22.9868, lng: 87.8550 }
+    });
 
     // Incident
     const incident = await Incident.create({

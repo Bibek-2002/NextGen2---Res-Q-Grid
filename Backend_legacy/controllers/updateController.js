@@ -1,7 +1,8 @@
 const ResourceInventory = require('../models/ResourceInventory');
 const LocalKnowledge = require('../models/LocalKnowledge');
+const User = require('../models/User');
 
-// Volunteer: status update + local knowledge submission
+// Volunteer: status update + local knowledge submission (upsert by category+village)
 async function volunteerUpdate(req, res) {
     try {
         const { category, description, location, village } = req.body;
@@ -10,12 +11,23 @@ async function volunteerUpdate(req, res) {
             return res.status(400).json({ message: 'category and description are required' });
         }
 
-        const entry = await LocalKnowledge.create({
-            category, description, location, village,
-            submittedBy: req.user.id
-        });
+        const villageKey = village || null;
+        const existing = await LocalKnowledge.findOne({ category, village: villageKey });
+        let entry;
+        if (existing) {
+            existing.description = description;
+            if (location) existing.location = location;
+            existing.submittedBy = req.user.id;
+            existing.lastUpdated = new Date();
+            entry = await existing.save();
+        } else {
+            entry = await LocalKnowledge.create({
+                category, description, location, village: villageKey,
+                submittedBy: req.user.id, lastUpdated: new Date()
+            });
+        }
 
-        res.status(201).json({ message: 'Volunteer update saved', entry });
+        res.status(200).json({ message: 'Volunteer update saved', entry });
     } catch (err) {
         res.status(500).json({ message: err.message });
     }
@@ -86,11 +98,29 @@ async function campStatusUpdate(req, res) {
 
 async function getAllResources(req, res) {
     try {
-        const resources = await ResourceInventory.find().populate('ownerId', 'name role');
+        const resources = await ResourceInventory.find().populate('ownerId', 'name role location');
         res.status(200).json(resources);
     } catch (err) {
         res.status(500).json({ message: err.message });
     }
 }
 
-module.exports = { volunteerUpdate, hospitalUpdate, ngoInventoryUpdate, campStatusUpdate, getAllResources };
+async function getFacilities(req, res) {
+    try {
+        const facilities = await User.find({
+            role: { $in: ['Hospital', 'Camp', 'NGO'] }
+        }).select('name role location phone');
+        res.status(200).json(facilities);
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+}
+
+module.exports = {
+    volunteerUpdate,
+    hospitalUpdate,
+    ngoInventoryUpdate,
+    campStatusUpdate,
+    getAllResources,
+    getFacilities
+};

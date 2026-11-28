@@ -1,16 +1,29 @@
-# React + Vite
+# ResQGrid dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + Vite + Leaflet dashboard for incident coordination.
 
-Currently, two official plugins are available:
+## API configuration
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Default API base URL:
 
-## React Compiler
+`https://resqgrid-api.bibekgorai2002.workers.dev/api`
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Set `VITE_API_BASE_URL` in Cloudflare Pages project settings for production or
+preview deployments. Copy `.env.example` to `.env.local` for a local Vite
+preview. The API must support the routes in the root README, allow the Pages
+origin through CORS, and provide the dashboard's realtime update mechanism.
+The provided Worker URL is currently the Hello World placeholder, so dashboard
+sign-in will fail until the API implementation is deployed there.
 
-## Expanding the ESLint configuration
+## Local preview
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```powershell
+npm install
+npm run dev
+```
+
+## Cloudflare Pages
+
+Connect the repository in **Workers & Pages > Pages > Connect to Git**. Set
+root directory to `resqgrid_dashboard`, build command to `npm run build`, output
+directory to `dist`, and set `VITE_API_BASE_URL` to the hosted `/api` URL.

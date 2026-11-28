@@ -8,6 +8,9 @@ const RADIUS_CONFIG = { Medical: 150, Rescue: 250, Medicine: 300, Water: 400, Fo
 const TIME_WINDOW_MS = 48 * 60 * 60 * 1000;
 const DUPLICATE_SIM_THRESHOLD = 0.55;
 const SUPPORT_SIM_THRESHOLD = 0.2;
+const UPDATE_SIM_THRESHOLD = 0.15;
+
+const MERGE_RELATIONS = new Set(['Duplicate', 'Supports', 'Updates', 'Completes']);
 
 function getRadius(evidenceType) {
     return RADIUS_CONFIG[evidenceType] || 300;
@@ -24,6 +27,8 @@ function detectRelationship(reportA, reportB) {
     const timeDiff = Math.abs(new Date(reportA.timestamp) - new Date(reportB.timestamp));
     const sameType = reportA.evidenceType === reportB.evidenceType;
     const sim = textSim(reportA.description, reportB.description);
+    const descB = reportB.description || '';
+    const descA = reportA.description || '';
 
     if (distance > radius * 2 || timeDiff > TIME_WINDOW_MS) {
         return { type: 'Unrelated', distance, sim };
@@ -38,16 +43,24 @@ function detectRelationship(reportA, reportB) {
         }
     }
 
+    if (/resolved|rescued|safe now|evacuated|reached hospital|all clear/i.test(descA)
+        || /resolved|rescued|safe now|evacuated|reached hospital|all clear/i.test(descB)) {
+        if (distance <= radius * 1.5) {
+            return { type: 'Completes', distance, sim };
+        }
+    }
+
     if (sameType && distance <= radius && sim >= DUPLICATE_SIM_THRESHOLD) {
         return { type: 'Duplicate', distance, sim };
     }
 
-    if (distance <= radius * 1.5 && sim >= SUPPORT_SIM_THRESHOLD) {
-        return { type: 'Supports', distance, sim };
+    if (distance <= radius && sim >= UPDATE_SIM_THRESHOLD
+        && /update|now|currently|still|increased|decreased|more people|fewer/i.test(descA)) {
+        return { type: 'Updates', distance, sim };
     }
 
-    if (/resolved|rescued|safe now|evacuated|reached hospital/i.test(reportB.description || '')) {
-        return { type: 'Completes', distance, sim };
+    if (distance <= radius * 1.5 && sim >= SUPPORT_SIM_THRESHOLD) {
+        return { type: 'Supports', distance, sim };
     }
 
     return { type: 'Unrelated', distance, sim };
@@ -60,6 +73,14 @@ function computeConfidence(reports) {
     const hasConflict = reports.some((report) => report.status === 'Conflicting');
     if (hasConflict) score *= 0.7;
     return Math.min(Math.round(score * 100) / 100, 1);
+}
+
+function relationRank(type) {
+    if (type === 'Duplicate') return 4;
+    if (type === 'Completes') return 3;
+    if (type === 'Updates') return 2;
+    if (type === 'Supports') return 1;
+    return 0;
 }
 
 async function reconcileNewReport(reportId) {
@@ -88,8 +109,12 @@ async function reconcileNewReport(reportId) {
             }
         }
 
-        if (relation.type === 'Duplicate' || relation.type === 'Supports') {
-            if (!bestMatch || relation.sim > bestRelation.sim) {
+        if (MERGE_RELATIONS.has(relation.type)) {
+            const better = !bestMatch
+                || relationRank(relation.type) > relationRank(bestRelation.type)
+                || (relationRank(relation.type) === relationRank(bestRelation.type)
+                    && relation.sim > bestRelation.sim);
+            if (better) {
                 bestMatch = candidate;
                 bestRelation = relation;
             }
@@ -119,7 +144,8 @@ async function reconcileNewReport(reportId) {
         }
 
         const count = extractVictimCount(newReport.description);
-        if (count && !hasConflict && (!incident.estimatedVictims || count > incident.estimatedVictims)) {
+        if (count && !hasConflict && (!incident.estimatedVictims || count > incident.estimatedVictims
+            || (bestRelation && bestRelation.type === 'Updates'))) {
             incident.estimatedVictims = count;
         }
 
@@ -127,11 +153,16 @@ async function reconcileNewReport(reportId) {
             incident.needs.push(newReport.evidenceType);
         }
 
+        if (bestRelation && bestRelation.type === 'Completes' && !hasConflict) {
+            incident.status = 'Resolved';
+        }
+
+        const relationLabel = bestRelation ? bestRelation.type : 'Reconciled';
         incident.timeline.push({
             actor: newReport.source,
             action: hasConflict
                 ? `Conflicting evidence added (reported count differs): "${newReport.description || newReport.evidenceType}"`
-                : `${bestRelation ? bestRelation.type : 'Reconciled'} evidence added: "${newReport.description || newReport.evidenceType}"`
+                : `${relationLabel} evidence added: "${newReport.description || newReport.evidenceType}"`
         });
 
         const allReports = await EvidenceReport.find({ linkedIncident: incident._id });

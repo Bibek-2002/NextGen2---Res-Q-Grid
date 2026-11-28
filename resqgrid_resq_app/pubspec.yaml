@@ -1,5 +1,5 @@
 name: resqgrid_resq_app
-description: ResQGrid Multi-Role App
+description: ResQGrid Volunteer App
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -9,9 +9,20 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  resqgrid_core:
+    path: ../packages/resqgrid_core
   http: ^1.2.0
   geolocator: ^12.0.0
+  image_picker: ^1.1.0
   shared_preferences: ^2.2.0
+  nearby_connections: ^4.3.0
+  connectivity_plus: ^7.3.1
+  permission_handler: 12.0.1
+  uuid: ^4.6.0
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  url_launcher: ^6.3.1
+  web_socket_channel: ^3.0.1
 
 dev_dependencies:
   flutter_test:
