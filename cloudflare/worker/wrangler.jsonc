@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "resqgrid-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-27",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "resqgrid-db",
+      "database_id": "a4092180-da3a-4d48-8000-000000000000",
+      "migrations_dir": "../../migrations"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "REALTIME_HUB",
+        "class_name": "RealtimeHub"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["RealtimeHub"]
+    }
+  ],
+  "vars": {
+    "ALLOWED_ORIGINS": "https://resqgrid-dashboard.pages.dev,http://localhost:5173,http://127.0.0.1:5173"
+  }
+}
