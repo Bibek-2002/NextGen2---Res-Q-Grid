@@ -213,34 +213,44 @@ class _VolunteerDashboardState extends State<VolunteerDashboard> with SingleTick
                 child: const Text('CONFLICTING REPORTS — Verify victim count on site', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
               ),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    _updateIncidentAction(inc['_id'].toString(), 'InProgress', 'Volunteer reached location');
-                  },
-                  child: const Text('Reached'),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    _updateIncidentAction(inc['_id'].toString(), 'Resolved', 'Victims rescued safely');
-                  },
-                  child: const Text('Rescued'),
-                ),
-                OutlinedButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    _updateIncidentAction(inc['_id'].toString(), 'Open', 'Needs more help / boat support');
-                  },
-                  child: const Text('Needs more help'),
-                ),
-              ],
-            ),
+            Builder(builder: (_) {
+              final currentStatus = inc['status']?.toString() ?? 'Open';
+              final isInProgress = currentStatus == 'InProgress';
+              final isResolved = currentStatus == 'Resolved';
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ElevatedButton(
+                    style: isInProgress
+                        ? ElevatedButton.styleFrom(backgroundColor: Colors.orange, foregroundColor: Colors.white)
+                        : ElevatedButton.styleFrom(backgroundColor: Colors.grey.shade200, foregroundColor: Colors.black87),
+                    onPressed: () {
+                      Navigator.pop(context);
+                      _updateIncidentAction(inc['_id'].toString(), 'InProgress', 'Volunteer reached location');
+                    },
+                    child: Text(isInProgress ? 'Reached ✓' : 'Reached'),
+                  ),
+                  ElevatedButton(
+                    style: isResolved
+                        ? ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white)
+                        : ElevatedButton.styleFrom(backgroundColor: Colors.grey.shade200, foregroundColor: Colors.black87),
+                    onPressed: () {
+                      Navigator.pop(context);
+                      _updateIncidentAction(inc['_id'].toString(), 'Resolved', 'Victims rescued safely');
+                    },
+                    child: Text(isResolved ? 'Rescued ✓' : 'Rescued'),
+                  ),
+                  OutlinedButton(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      _updateIncidentAction(inc['_id'].toString(), 'Open', 'Needs more help / boat support');
+                    },
+                    child: const Text('Needs more help'),
+                  ),
+                ],
+              );
+            }),
             const Divider(height: 24),
             Text('Related Reports (${reports.length})', style: const TextStyle(fontWeight: FontWeight.bold)),
             ...reports.map((r) {

@@ -72,6 +72,10 @@ class CommService {
     _initialized = true;
 
     _relay.onMessageReceived = (data) async {
+      if (data['type'] == 'sos_ack' && data['clientId'] != null) {
+        await LocalQueueService.removeFromQueue(data['clientId'].toString());
+        return;
+      }
       if (data['type'] == 'sos_relay' && data['payload'] is Map) {
         final payload = Map<String, dynamic>.from(data['payload'] as Map);
         payload['localStatus'] = 'Relayed';
@@ -249,6 +253,13 @@ class CommService {
         await _uploadPayload(item);
         if (id != null) {
           await LocalQueueService.removeFromQueue(id);
+          if (_relay.hasConnectedPeers) {
+            try {
+              await _relay.sendToAllConnected({'type': 'sos_ack', 'clientId': id});
+            } catch (_) {
+              // Best-effort ACK back to nearby sender
+            }
+          }
         }
         sentCount++;
         remaining--;

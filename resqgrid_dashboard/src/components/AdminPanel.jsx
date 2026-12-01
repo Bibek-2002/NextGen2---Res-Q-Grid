@@ -7,14 +7,24 @@ export default function AdminPanel({ users, onCreateUser, onUpdateUser }) {
     const [phone, setPhone] = useState('');
     const [password, setPassword] = useState('');
     const [role, setRole] = useState('Volunteer');
+    const [lat, setLat] = useState('');
+    const [lng, setLng] = useState('');
 
     async function handleCreate(e) {
         e.preventDefault();
         if (!name.trim() || !phone.trim() || password.length < 6) return;
-        await onCreateUser({ name: name.trim(), phone: phone.trim(), password, role });
+        const payload = { name: name.trim(), phone: phone.trim(), password, role };
+        const parsedLat = parseFloat(lat);
+        const parsedLng = parseFloat(lng);
+        if (!Number.isNaN(parsedLat) && !Number.isNaN(parsedLng)) {
+            payload.location = { lat: parsedLat, lng: parsedLng };
+        }
+        await onCreateUser(payload);
         setName('');
         setPhone('');
         setPassword('');
+        setLat('');
+        setLng('');
     }
 
     return (
@@ -28,6 +38,9 @@ export default function AdminPanel({ users, onCreateUser, onUpdateUser }) {
                 <select value={role} onChange={(e) => setRole(e.target.value)} style={{ padding: 8 }}>
                     {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
                 </select>
+                <input placeholder="Lat (optional)" type="number" step="any" value={lat} onChange={(e) => setLat(e.target.value)} style={{ padding: 8, width: 120 }} />
+                <input placeholder="Lng (optional)" type="number" step="any" value={lng} onChange={(e) => setLng(e.target.value)} style={{ padding: 8, width: 120 }} />
+                <button type="button" onClick={() => { setLat('31.2510'); setLng('75.6998'); }} style={{ padding: '8px 10px' }}>Use LPU GPS</button>
                 <button type="submit" style={{ padding: '8px 14px' }}>Create User</button>
             </form>
 
