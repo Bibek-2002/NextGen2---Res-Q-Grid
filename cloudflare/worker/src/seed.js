@@ -241,7 +241,7 @@ export async function ensureLpuDemoFacilities(db) {
     .prepare("SELECT id, location_lat, location_lng FROM incidents WHERE village IS NULL OR village = 'Unknown location'")
     .all();
   for (const row of unknowns || []) {
-    const resolved = lookupNearestVillage(row.location_lat, row.location_lng);
+    const resolved = await lookupNearestVillage(db, row.location_lat, row.location_lng);
     if (resolved && resolved !== 'Unknown location') {
       await db.prepare('UPDATE incidents SET village = ? WHERE id = ?').bind(resolved, row.id).run();
       added = true;
