@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:resqgrid_core/resqgrid_core.dart';
 
 import '../services/api_service.dart';
+import '../widgets/role_alerts_section.dart';
 import 'login_screen.dart';
 
 class CampDashboard extends StatefulWidget {
@@ -23,6 +24,7 @@ class _CampDashboardState extends State<CampDashboard> {
   ];
 
   final Map<String, TextEditingController> _controllers = {};
+  List<dynamic> _alerts = [];
   bool _loading = true;
   bool _saving = false;
   String? _message;
@@ -43,6 +45,10 @@ class _CampDashboardState extends State<CampDashboard> {
     });
     try {
       final list = await ApiService.getMyResources(widget.session.token);
+      List<dynamic> incidents = [];
+      try {
+        incidents = await ApiService.getIncidents(widget.session.token);
+      } catch (_) {}
       for (final raw in list) {
         final m = raw as Map;
         final type = m['resourceType']?.toString();
@@ -50,6 +56,7 @@ class _CampDashboardState extends State<CampDashboard> {
           _controllers[type]!.text = (m['quantity'] ?? 0).toString();
         }
       }
+      if (mounted) setState(() => _alerts = incidents);
     } on UnauthorizedException {
       await SessionService.clearSession();
       if (!mounted) return;
@@ -159,6 +166,11 @@ class _CampDashboardState extends State<CampDashboard> {
                         icon: const Icon(Icons.save),
                         label: const Text('Save Camp Status'),
                       ),
+                RoleAlertsSection(
+                  title: 'Nearby Food, Water & Shelter Needs',
+                  incidents: _alerts,
+                  relevantNeeds: const {'Food', 'Water', 'Rescue'},
+                ),
               ],
             ),
     );

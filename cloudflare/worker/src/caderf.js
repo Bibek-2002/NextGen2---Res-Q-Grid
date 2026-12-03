@@ -14,7 +14,7 @@ export const SUPPORT_SIM_THRESHOLD = 0.2;
 export const UPDATE_SIM_THRESHOLD = 0.15;
 export const MERGE_RELATIONS = new Set(['Duplicate', 'Supports', 'Updates', 'Completes']);
 
-// Seeded West Bengal flood-prone villages for zero-cost reverse-geocoding
+// Seeded West Bengal & Punjab (LPU/Phagwara) regions for zero-cost reverse-geocoding
 export const KNOWN_VILLAGES = [
   { name: 'Balarampur', lat: 22.9868, lng: 87.8550 },
   { name: 'Raina', lat: 23.0667, lng: 87.8833 },
@@ -22,6 +22,10 @@ export const KNOWN_VILLAGES = [
   { name: 'Khandaghosh', lat: 23.1333, lng: 87.7667 },
   { name: 'Burdwan', lat: 23.2324, lng: 87.8615 },
   { name: 'Memari', lat: 23.1750, lng: 88.1050 },
+  { name: 'LPU Campus, Phagwara', lat: 31.2510, lng: 75.6998 },
+  { name: 'Law Gate, Phagwara', lat: 31.2545, lng: 75.6930 },
+  { name: 'Phagwara', lat: 31.2240, lng: 75.7708 },
+  { name: 'Jalandhar', lat: 31.3260, lng: 75.5762 },
 ];
 
 export function getRadius(evidenceType) {

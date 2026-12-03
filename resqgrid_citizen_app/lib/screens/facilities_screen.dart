@@ -22,6 +22,8 @@ class _FacilitiesScreenState extends State<FacilitiesScreen> {
   Position? _userPos;
   bool _loading = true;
   bool _showMap = false;
+  bool _nearbyOnly = true;
+  String _roleFilter = 'All';
   String? _error;
 
   @override
@@ -45,7 +47,13 @@ class _FacilitiesScreenState extends State<FacilitiesScreen> {
       if (_userPos != null) {
         list.sort((a, b) => _distanceMeters(a).compareTo(_distanceMeters(b)));
       }
-      if (mounted) setState(() => _facilities = list);
+      final hasNearby = _userPos != null && list.any((f) => _distanceMeters(f) <= 50000);
+      if (mounted) {
+        setState(() {
+          _facilities = list;
+          _nearbyOnly = hasNearby;
+        });
+      }
     } on UnauthorizedException {
       await SessionService.clearSession();
       if (!mounted) return;
@@ -112,6 +120,14 @@ class _FacilitiesScreenState extends State<FacilitiesScreen> {
     }
   }
 
+  List<Map<String, dynamic>> get _visibleFacilities {
+    return _facilities.where((f) {
+      if (_roleFilter != 'All' && f['role'] != _roleFilter) return false;
+      if (_nearbyOnly && _userPos != null && _distanceMeters(f) > 50000) return false;
+      return true;
+    }).toList();
+  }
+
   Widget _buildMap() {
     final markers = <Marker>[];
     LatLng center = const LatLng(22.9868, 87.8550);
@@ -126,7 +142,7 @@ class _FacilitiesScreenState extends State<FacilitiesScreen> {
         ),
       );
     }
-    for (final f in _facilities) {
+    for (final f in _visibleFacilities) {
       final loc = f['location'] as Map?;
       if (loc == null || loc['lat'] == null || loc['lng'] == null) continue;
       final pt = LatLng((loc['lat'] as num).toDouble(), (loc['lng'] as num).toDouble());
@@ -175,14 +191,44 @@ class _FacilitiesScreenState extends State<FacilitiesScreen> {
               ? Center(child: Text(_error!))
               : _facilities.isEmpty
                   ? const Center(child: Text('No camps or hospitals found'))
-                  : _showMap
-                      ? _buildMap()
-                      : RefreshIndicator(
-                          onRefresh: _load,
-                          child: ListView.builder(
-                            itemCount: _facilities.length,
-                            itemBuilder: (context, index) {
-                              final f = _facilities[index];
+                  : Column(
+                      children: [
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          child: Row(
+                            children: [
+                              if (_userPos != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 6),
+                                  child: FilterChip(
+                                    label: Text(_nearbyOnly ? 'Nearby (≤50 km)' : 'All Regions'),
+                                    selected: _nearbyOnly,
+                                    onSelected: (v) => setState(() => _nearbyOnly = v),
+                                  ),
+                                ),
+                              ...['All', 'Hospital', 'Camp', 'NGO'].map((r) => Padding(
+                                    padding: const EdgeInsets.only(right: 6),
+                                    child: ChoiceChip(
+                                      label: Text(r),
+                                      selected: _roleFilter == r,
+                                      onSelected: (_) => setState(() => _roleFilter = r),
+                                    ),
+                                  )),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          child: _visibleFacilities.isEmpty
+                              ? const Center(child: Text('No matching facilities nearby. Tap "Nearby" chip to view all regions.'))
+                              : _showMap
+                                  ? _buildMap()
+                                  : RefreshIndicator(
+                                      onRefresh: _load,
+                                      child: ListView.builder(
+                                        itemCount: _visibleFacilities.length,
+                                        itemBuilder: (context, index) {
+                                          final f = _visibleFacilities[index];
                               final resources = (f['resources'] as List?) ?? [];
                               final dist = _formatDistance(f);
                               final phone = f['phone']?.toString() ?? '';
@@ -235,6 +281,9 @@ class _FacilitiesScreenState extends State<FacilitiesScreen> {
                             },
                           ),
                         ),
+                      ),
+                    ],
+                  ),
     );
   }
 }

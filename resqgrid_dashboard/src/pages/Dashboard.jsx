@@ -418,32 +418,54 @@ export default function Dashboard() {
                                 </div>
                                 <div style={{ fontSize: 12, opacity: 0.8 }}>
                                     Needs: {(incident.needs || []).join(', ')}
+                                    {incident.assignedTeam ? ` • Assigned: ${incident.assignedTeam}` : ''}
                                 </div>
-                            </div>
+                                </div>
                         ))}
 
-                        <h3 style={{ marginTop: 18 }}>Resources by Owner</h3>
-                        {Object.entries(groupedResources).map(([ownerType, list]) => (
-                            <div key={ownerType} style={{ marginBottom: 10 }}>
-                                <strong style={{ fontSize: 13 }}>{ownerType} ({list.length})</strong>
-                                {list.map((r) => (
-                                    <div
-                                        key={r._id}
-                                        style={{
-                                            fontSize: 12,
-                                            padding: '4px 8px',
-                                            marginTop: 4,
-                                            borderRadius: 4,
-                                            border: r.quantity <= 5 ? '1px solid #e63946' : '1px solid #cbd5e1',
-                                            color: r.quantity <= 5 ? '#e63946' : 'inherit',
-                                        }}
-                                    >
-                                        {r.ownerId?.name ? `${r.ownerId.name} — ` : ''}
-                                        {r.resourceType}: {r.quantity} {r.unit || ''}
-                                    </div>
-                                ))}
-                            </div>
-                        ))}
+                        <h3 style={{ marginTop: 18 }}>Resources by Facility</h3>
+                        {Object.entries(groupedResources).map(([ownerType, list]) => {
+                            const byFacility = list.reduce((acc, r) => {
+                                const name = r.ownerId?.name || 'Unnamed Facility';
+                                acc[name] = acc[name] || [];
+                                acc[name].push(r);
+                                return acc;
+                            }, {});
+                            return (
+                                <div key={ownerType} style={{ marginBottom: 12 }}>
+                                    <strong style={{ fontSize: 13 }}>{ownerType}s ({Object.keys(byFacility).length})</strong>
+                                    {Object.entries(byFacility).map(([facilityName, items]) => (
+                                        <div
+                                            key={facilityName}
+                                            style={{
+                                                border: '1px solid #cbd5e1',
+                                                borderRadius: 6,
+                                                padding: '6px 8px',
+                                                marginTop: 6,
+                                                fontSize: 12,
+                                            }}
+                                        >
+                                            <div style={{ fontWeight: 600, marginBottom: 4 }}>{facilityName}</div>
+                                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                                                {items.map((r) => (
+                                                    <span
+                                                        key={r._id}
+                                                        style={{
+                                                            padding: '2px 6px',
+                                                            borderRadius: 4,
+                                                            border: r.quantity <= 5 ? '1px solid #e63946' : '1px solid #cbd5e1',
+                                                            color: r.quantity <= 5 ? '#e63946' : 'inherit',
+                                                        }}
+                                                    >
+                                                        {r.resourceType}: {r.quantity} {r.unit || ''}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            );
+                        })}
                     </aside>
 
                     <main style={{ flex: 1, position: 'relative', minHeight: 450 }}>

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:resqgrid_core/resqgrid_core.dart';
 
 import '../services/api_service.dart';
+import '../widgets/role_alerts_section.dart';
 import 'login_screen.dart';
 
 class HospitalDashboard extends StatefulWidget {
@@ -24,6 +25,7 @@ class _HospitalDashboardState extends State<HospitalDashboard> {
   ];
 
   final Map<String, TextEditingController> _controllers = {};
+  List<dynamic> _alerts = [];
   bool _loading = true;
   bool _saving = false;
   String? _lastUpdated;
@@ -45,6 +47,10 @@ class _HospitalDashboardState extends State<HospitalDashboard> {
     });
     try {
       final list = await ApiService.getMyResources(widget.session.token);
+      List<dynamic> incidents = [];
+      try {
+        incidents = await ApiService.getIncidents(widget.session.token);
+      } catch (_) {}
       String? latest;
       for (final raw in list) {
         final m = raw as Map;
@@ -54,7 +60,12 @@ class _HospitalDashboardState extends State<HospitalDashboard> {
         }
         if (m['updatedAt'] != null) latest = m['updatedAt'].toString();
       }
-      if (mounted) setState(() => _lastUpdated = latest);
+      if (mounted) {
+        setState(() {
+          _lastUpdated = latest;
+          _alerts = incidents;
+        });
+      }
     } on UnauthorizedException {
       await SessionService.clearSession();
       if (!mounted) return;
@@ -148,6 +159,11 @@ class _HospitalDashboardState extends State<HospitalDashboard> {
                           icon: const Icon(Icons.save),
                           label: const Text('Save All Resources'),
                         ),
+                  RoleAlertsSection(
+                    title: 'Nearby Medical & Rescue Alerts',
+                    incidents: _alerts,
+                    relevantNeeds: const {'Medical', 'Medicine', 'Rescue'},
+                  ),
                 ],
               ),
             ),

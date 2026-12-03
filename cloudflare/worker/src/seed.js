@@ -1,4 +1,5 @@
 import { hashPassword } from './auth.js';
+import { lookupNearestVillage } from './caderf.js';
 
 export async function ensureSchema(db) {
   const statements = [
@@ -24,7 +25,8 @@ export async function seedDatabase(db) {
 
   const countRow = await db.prepare('SELECT COUNT(*) as c FROM users').first();
   if (countRow && countRow.c > 0) {
-    return { seeded: false, message: 'Database already seeded', users: countRow.c };
+    const lpuAdded = await ensureLpuDemoFacilities(db);
+    return { seeded: false, message: lpuAdded ? 'LPU facilities & village backfill applied' : 'Database already seeded', users: countRow.c };
   }
 
   const pw = await hashPassword('password123');
@@ -164,5 +166,86 @@ export async function seedDatabase(db) {
       .run();
   }
 
+  await ensureLpuDemoFacilities(db);
+
   return { seeded: true, message: 'Setup complete! Tables created and seed data inserted.', users: seedUsers.length };
+}
+
+export async function ensureLpuDemoFacilities(db) {
+  let added = false;
+  const existingLpu = await db.prepare('SELECT id FROM users WHERE phone = ?').bind('9000000020').first();
+  if (!existingLpu) {
+    const pw = await hashPassword('password123');
+    const lpuUsers = [
+      ['LPU Uni Hospital', '9000000020', pw, 'Hospital', 31.2536, 75.7037],
+      ['LPU Hostel-1 Relief Camp', '9000000021', pw, 'Camp', 31.2508, 75.6995],
+      ['Phagwara Seva NGO', '9000000022', pw, 'NGO', 31.2485, 75.7025],
+      ['LPU Rescue Unit', '9000000023', pw, 'RescueTeam', 31.2515, 75.7005],
+    ];
+    for (const u of lpuUsers) {
+      await db
+        .prepare('INSERT OR IGNORE INTO users (name, phone, password, role, location_lat, location_lng) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(...u)
+        .run();
+    }
+    const lpuHosp = await db.prepare('SELECT id FROM users WHERE phone = ?').bind('9000000020').first();
+    const lpuCamp = await db.prepare('SELECT id FROM users WHERE phone = ?').bind('9000000021').first();
+    const lpuNgo = await db.prepare('SELECT id FROM users WHERE phone = ?').bind('9000000022').first();
+    const lpuRes = [
+      ...(lpuHosp ? [
+        ['Hospital', lpuHosp.id, 'Beds', 25, 'beds'],
+        ['Hospital', lpuHosp.id, 'Doctors', 6, 'doctors'],
+        ['Hospital', lpuHosp.id, 'Blood', 15, 'units'],
+        ['Hospital', lpuHosp.id, 'Medicine', 50, 'kits'],
+        ['Hospital', lpuHosp.id, 'Oxygen', 40, 'cylinders'],
+        ['Hospital', lpuHosp.id, 'IncomingPatients', 0, 'patients'],
+      ] : []),
+      ...(lpuCamp ? [
+        ['Camp', lpuCamp.id, 'Capacity', 200, 'people'],
+        ['Camp', lpuCamp.id, 'Occupied', 45, 'people'],
+        ['Camp', lpuCamp.id, 'Food', 150, 'packets'],
+        ['Camp', lpuCamp.id, 'Water', 300, 'liters'],
+        ['Camp', lpuCamp.id, 'Medicine', 30, 'kits'],
+      ] : []),
+      ...(lpuNgo ? [
+        ['NGO', lpuNgo.id, 'Food', 250, 'packets'],
+        ['NGO', lpuNgo.id, 'Water', 400, 'liters'],
+        ['NGO', lpuNgo.id, 'Blankets', 100, 'units'],
+        ['NGO', lpuNgo.id, 'Generators', 4, 'units'],
+      ] : []),
+    ];
+    for (const r of lpuRes) {
+      await db
+        .prepare('INSERT INTO resource_inventory (owner_type, owner_id, resource_type, quantity, unit) VALUES (?, ?, ?, ?, ?)')
+        .bind(...r)
+        .run();
+    }
+    const vol = await db.prepare('SELECT id FROM users WHERE role = ? LIMIT 1').bind('Volunteer').first();
+    if (vol) {
+      const lpuKnow = [
+        ['Shelter', 'LPU Campus, Phagwara', 'Hostel-1 & Uni Auditorium safe elevated shelter for 200+ students', vol.id, 31.2508, 75.6995],
+        ['DangerZone', 'Law Gate, Phagwara', 'Waterlogging near Law Gate underpass during heavy rain', vol.id, 31.2545, 75.6930],
+      ];
+      for (const k of lpuKnow) {
+        await db
+          .prepare('INSERT INTO local_knowledge (category, village, description, submitted_by, location_lat, location_lng) VALUES (?, ?, ?, ?, ?, ?)')
+          .bind(...k)
+          .run();
+      }
+    }
+    added = true;
+  }
+
+  // Backfill any "Unknown location" incidents that match known regions (e.g. LPU Campus)
+  const { results: unknowns } = await db
+    .prepare("SELECT id, location_lat, location_lng FROM incidents WHERE village IS NULL OR village = 'Unknown location'")
+    .all();
+  for (const row of unknowns || []) {
+    const resolved = lookupNearestVillage(row.location_lat, row.location_lng);
+    if (resolved && resolved !== 'Unknown location') {
+      await db.prepare('UPDATE incidents SET village = ? WHERE id = ?').bind(resolved, row.id).run();
+      added = true;
+    }
+  }
+  return added;
 }

@@ -403,9 +403,9 @@ export function createApp() {
     return c.json(mapped);
   });
 
-  // Incidents (Volunteer, RescueTeam, Admin)
+  // Incidents (all responder/facility roles + Admin; blocked for Citizen)
   app.get('/api/incidents', async (c) => {
-    const auth = await requireAuth(c, ['Volunteer', 'RescueTeam', 'Admin']);
+    const auth = await requireAuth(c, ['Volunteer', 'RescueTeam', 'Admin', 'Hospital', 'NGO', 'Camp']);
     if (auth.error) return auth.error;
 
     const status = c.req.query('status');
@@ -443,7 +443,7 @@ export function createApp() {
   });
 
   app.get('/api/incidents/:id', async (c) => {
-    const auth = await requireAuth(c, ['Volunteer', 'RescueTeam', 'Admin']);
+    const auth = await requireAuth(c, ['Volunteer', 'RescueTeam', 'Admin', 'Hospital', 'NGO', 'Camp']);
     if (auth.error) return auth.error;
     const id = c.req.param('id');
     const row = await c.env.DB.prepare('SELECT * FROM incidents WHERE id = ?').bind(id).first();
@@ -932,6 +932,15 @@ export function createApp() {
   });
 
   // Admin user management
+  app.get('/api/responders', async (c) => {
+    const auth = await requireAuth(c, ['RescueTeam', 'Admin']);
+    if (auth.error) return auth.error;
+    const { results } = await c.env.DB.prepare(
+      "SELECT id, name, phone, role FROM users WHERE role IN ('RescueTeam', 'Volunteer') AND is_active = 1 ORDER BY role, name"
+    ).all();
+    return c.json((results || []).map((r) => ({ _id: String(r.id), name: r.name, phone: r.phone, role: r.role })));
+  });
+
   app.get('/api/admin/users', async (c) => {
     const auth = await requireAuth(c, ['Admin']);
     if (auth.error) return auth.error;

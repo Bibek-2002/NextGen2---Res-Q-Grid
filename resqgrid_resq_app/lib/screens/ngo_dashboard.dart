@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:resqgrid_core/resqgrid_core.dart';
 
 import '../services/api_service.dart';
+import '../widgets/role_alerts_section.dart';
 import 'login_screen.dart';
 
 class NgoDashboard extends StatefulWidget {
@@ -26,6 +27,7 @@ class _NgoDashboardState extends State<NgoDashboard> {
   final _customUnit = TextEditingController();
   final _customQty = TextEditingController();
 
+  List<dynamic> _alerts = [];
   bool _loading = true;
   bool _saving = false;
   String? _message;
@@ -46,6 +48,10 @@ class _NgoDashboardState extends State<NgoDashboard> {
     });
     try {
       final list = await ApiService.getMyResources(widget.session.token);
+      List<dynamic> incidents = [];
+      try {
+        incidents = await ApiService.getIncidents(widget.session.token);
+      } catch (_) {}
       for (final raw in list) {
         final m = raw as Map;
         final type = m['resourceType']?.toString();
@@ -54,6 +60,7 @@ class _NgoDashboardState extends State<NgoDashboard> {
         _controllers.putIfAbsent(type, () => TextEditingController());
         _controllers[type]!.text = (m['quantity'] ?? 0).toString();
       }
+      if (mounted) setState(() => _alerts = incidents);
     } on UnauthorizedException {
       await SessionService.clearSession();
       if (!mounted) return;
@@ -174,6 +181,11 @@ class _NgoDashboardState extends State<NgoDashboard> {
                         icon: const Icon(Icons.save),
                         label: const Text('Save Inventory'),
                       ),
+                RoleAlertsSection(
+                  title: 'Nearby Supply Requests',
+                  incidents: _alerts,
+                  relevantNeeds: const {'Food', 'Water', 'Medicine'},
+                ),
               ],
             ),
     );
