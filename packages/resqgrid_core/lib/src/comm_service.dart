@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 
@@ -41,6 +42,7 @@ class CommService {
   static const _uuid = Uuid();
   static const int maxHops = 5;
   static const String loraBaseUrl = 'http://192.168.4.1';
+  static const MethodChannel _loraWifiChannel = MethodChannel('org.resqgrid/lora_wifi');
   static StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   static Timer? _loraProbeTimer;
 
@@ -297,7 +299,15 @@ class CommService {
     final connected = nodeName != null;
     loraConnectedNotifier.value = connected;
     loraNodeNameNotifier.value = nodeName;
-    if (!connected) return;
+    if (!connected) {
+      final online = await _hasInternet();
+      if (!online && testLoraHealthChecker == null) {
+        try {
+          await _loraWifiChannel.invokeMethod('connectLoraIfInRange');
+        } catch (_) {}
+      }
+      return;
+    }
 
     // 1. Pull any LoRa-received SOS messages from Node B inbox
     final inboxItems = await _fetchLoraInbox();
