@@ -435,14 +435,21 @@ class _VolunteerDashboardState extends State<VolunteerDashboard> with SingleTick
         return ValueListenableBuilder<int>(
           valueListenable: CommService.queueLengthNotifier,
           builder: (_, qLen, _) {
-            return Container(
-              width: double.infinity,
-              color: Colors.blue.shade50,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Text(
-                'Nearby: ${peers > 0 ? "connected $peers peers" : "searching"} | Queue: $qLen',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-              ),
+            return ValueListenableBuilder<bool>(
+              valueListenable: CommService.loraConnectedNotifier,
+              builder: (_, loraOk, _) {
+                final loraName = CommService.loraNodeNameNotifier.value ?? 'Node';
+                final loraPart = loraOk ? ' | LoRa: $loraName' : '';
+                return Container(
+                  width: double.infinity,
+                  color: loraOk ? Colors.teal.shade50 : Colors.blue.shade50,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  child: Text(
+                    'Nearby: ${peers > 0 ? "connected $peers peers" : "searching"} | Queue: $qLen$loraPart',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                );
+              },
             );
           },
         );

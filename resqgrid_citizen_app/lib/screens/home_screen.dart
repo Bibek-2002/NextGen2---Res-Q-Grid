@@ -97,9 +97,16 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        'Nearby: ${peers > 0 ? "connected $peers peers" : "searching"} | Queue: $queueLen',
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                      ValueListenableBuilder<bool>(
+                        valueListenable: CommService.loraConnectedNotifier,
+                        builder: (_, loraOk, _) {
+                          final loraName = CommService.loraNodeNameNotifier.value ?? 'Node';
+                          final loraPart = loraOk ? ' | LoRa: $loraName' : '';
+                          return Text(
+                            'Nearby: ${peers > 0 ? "connected $peers peers" : "searching"} | Queue: $queueLen$loraPart',
+                            style: TextStyle(fontSize: 12, color: loraOk ? Colors.teal.shade800 : Colors.grey.shade700),
+                          );
+                        },
                       ),
                     ],
                   ),

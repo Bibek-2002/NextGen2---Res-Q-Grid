@@ -8,9 +8,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    CommService.testConnectivityChecker = null;
-    CommService.testUploader = null;
-    CommService.testPeerSender = null;
+    CommService.resetForTest();
   });
 
   group('LocalQueueService', () {
@@ -109,6 +107,91 @@ void main() {
       final flushed = await CommService.flushQueue();
       expect(flushed, 1);
       expect(uploads, 1);
+      expect((await LocalQueueService.getQueue()).isEmpty, isTrue);
+    });
+
+    test('multi-hop A -> B -> C forwards relayed SOS when B has no internet, and propagates sos_ack back', () async {
+      final forwarded = <Map<String, dynamic>>[];
+      CommService.configure(baseUrl: 'https://example.invalid/api', userId: 'B', token: 'tokB');
+      CommService.testConnectivityChecker = () async => false;
+      CommService.testPeerSender = (msg) async {
+        forwarded.add(msg);
+        return true;
+      };
+
+      await CommService.handleRelayMessage({
+        'type': 'sos_relay',
+        'payload': {
+          'id': 'hop-cid-1',
+          'clientId': 'hop-cid-1',
+          'lat': 31.251,
+          'lng': 75.699,
+          'evidenceType': 'Rescue',
+          'description': 'From A via B to C',
+          'hopCount': 0,
+        },
+      }, fromEndpointId: 'endpoint-A');
+
+      expect((await LocalQueueService.getQueue()).length, 1);
+      expect(forwarded.length, 1);
+      expect(forwarded.first['type'], 'sos_relay');
+      expect((forwarded.first['payload'] as Map)['hopCount'], 1);
+
+      // Duplicate relay of same clientId should be ignored (no infinite loop)
+      await CommService.handleRelayMessage({
+        'type': 'sos_relay',
+        'payload': {'id': 'hop-cid-1', 'clientId': 'hop-cid-1', 'hopCount': 0},
+      }, fromEndpointId: 'endpoint-A');
+      expect(forwarded.length, 1);
+
+      // When C sends sos_ack back to B, B clears its queue and propagates sos_ack to A
+      await CommService.handleRelayMessage({'type': 'sos_ack', 'clientId': 'hop-cid-1'}, fromEndpointId: 'endpoint-C');
+      expect((await LocalQueueService.getQueue()).isEmpty, isTrue);
+      expect(forwarded.last['type'], 'sos_ack');
+      expect(forwarded.last['clientId'], 'hop-cid-1');
+    });
+
+    test('auto-detects LoRa node when offline, sends SOS via LoRa, and syncs Node B inbox when online', () async {
+      bool sentToLora = false;
+      CommService.configure(baseUrl: 'https://example.invalid/api', userId: 'A', token: 'tokA');
+      CommService.testConnectivityChecker = () async => false;
+      CommService.testLoraHealthChecker = () async => 'ResQGrid-A';
+      CommService.testLoraSosSender = (payload) async {
+        sentToLora = true;
+        return true;
+      };
+
+      final res = await CommService.submitSOS(
+        token: 'tokA',
+        lat: 31.251,
+        lng: 75.699,
+        evidenceType: 'Medical',
+        description: 'Need ambulance via LoRa',
+      );
+      expect(res.mode, SosDeliveryMode.lora);
+      expect(sentToLora, isTrue);
+      expect(CommService.loraConnectedNotifier.value, isTrue);
+
+      // Now simulate phone connected to Node B with internet -> pulls /api/inbox and uploads to Worker
+      int uploaded = 0;
+      CommService.testConnectivityChecker = () async => true;
+      CommService.testLoraHealthChecker = () async => 'ResQGrid-B';
+      CommService.testLoraInboxFetcher = () async => [
+            {
+              'clientId': 'lora-rx-1',
+              'evidenceType': 'Rescue',
+              'victimCount': 3,
+              'description': 'Received via LoRa from Node A',
+              'lat': 31.251,
+              'lng': 75.699,
+            }
+          ];
+      CommService.testUploader = (_) async {
+        uploaded++;
+      };
+
+      await CommService.syncWithLoraNode();
+      expect(uploaded, 1);
       expect((await LocalQueueService.getQueue()).isEmpty, isTrue);
     });
   });
