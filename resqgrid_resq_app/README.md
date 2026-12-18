@@ -1,17 +1,32 @@
-# resqgrid_resq_app
+# ResQGrid ResQ app
 
-A new Flutter project.
+Flutter multi-role client for volunteers, hospitals, NGOs, camps, rescue teams,
+and administrators.
 
-## Getting Started
+## API
 
-This project is a starting point for a Flutter application.
+Default API base URL:
 
-A few resources to get you started if this is your first Flutter project:
+`https://resqgrid-api.bibekgorai2002.workers.dev/api`
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Override for another environment with:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```powershell
+flutter run --dart-define=API_BASE_URL=https://your-api.example/api
+```
+
+The supplied Cloudflare URL currently serves the Hello World placeholder. The
+ResQGrid Worker API and persistent database must be deployed before sign-in,
+incident, knowledge, or resource requests work. Once live, users can connect
+over mobile data or any Wi-Fi without the same-network requirement.
+
+## Run and build
+
+```powershell
+flutter pub get
+flutter run --dart-define=API_BASE_URL=https://resqgrid-api.bibekgorai2002.workers.dev/api
+flutter build apk --dart-define=API_BASE_URL=https://resqgrid-api.bibekgorai2002.workers.dev/api
+```
+
+See the root `CLOUDFLARE_SETUP.md` and `files/CLOUDFLARE_ONLINE_SETUP.md` for
+deployment details and the current API readiness state.

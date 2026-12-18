@@ -1,0 +1,20 @@
+name: resqgrid_core
+description: Shared offline-first relay, local queue, session, and theme utilities for ResQGrid Flutter apps
+version: 1.0.0
+publish_to: 'none'
+
+environment:
+  sdk: '^3.13.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.0
+  shared_preferences: ^2.2.0
+  nearby_connections: ^4.3.0
+  connectivity_plus: ^7.3.1
+  uuid: ^4.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
